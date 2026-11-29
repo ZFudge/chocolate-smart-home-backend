@@ -11,11 +11,14 @@ from src.pubsub.topics import get_format_topic_by_mqtt_id_using_device_type_name
 logger = logging.getLogger(__name__)
 
 
-async def device_update_handler(message_data: dict):
-    """Handle a device update message from Redis Streams.
+async def device_update_handler(message_data: dict, is_http_request=False):
+    """Handle a device update message.
 
     If the field is server-managed, update it and broadcast DB state to websocket clients.
     Otherwise, compose a controller message and publish it to the device over MQTT.
+
+    is_http_request: when True, indicates an update posted through a HTTP request, likely due to the
+    inability to use a websocket connection. When False, assumes the message was read from redis streams.
     """
     logger.info(f"Handling message: {message_data}")
     if message_data.get("action") == "request_all_devices_data":
@@ -43,11 +46,21 @@ async def device_update_handler(message_data: dict):
             mqtt_ids = incoming_ws_msg.mqtt_id
         else:
             mqtt_ids = [incoming_ws_msg.mqtt_id]
+        http_responses = []
         for mqtt_id in mqtt_ids:
             plugin_schema = DeviceManager().update_server_side_value(
                 incoming_ws_msg.model_dump(), mqtt_id
             )
-            await streams.send.broadcast_db_state_to_ws_client(plugin_schema, mqtt_id)
+            if is_http_request:
+                http_responses.append(plugin_schema)
+            else:
+                await streams.send.broadcast_db_state_to_ws_client(
+                    plugin_schema, mqtt_id
+                )
+        if http_responses:
+            if len(http_responses) == 1:
+                return http_responses[0]
+            return http_responses
     else:
         logger.info(
             f'Composing controller message from data: "{incoming_ws_msg.model_dump()}'

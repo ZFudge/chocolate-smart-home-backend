@@ -21,14 +21,14 @@ x-environment-variables: &environment-variables
   DB_HOST: csm-postgres-db-dev
   LOG_SUFFIX: -dev
   MQTT_CLIENT_ID: CSM-FASTAPI-SERVER-DEV
-  MQTT_HOST: csm-mqtt-dev
+  MQTT_HOST: csm-mosquitto-dev
   REDIS_HOST: csm-redis-dev
   WEBSOCKETS_STREAM_NAME: csm-websockets-stream-dev
 
 services:
-  csm-mqtt-dev:
+  csm-mosquitto-dev:
     image: eclipse-mosquitto:2.0.20
-    container_name: csm-mqtt-dev
+    container_name: csm-mosquitto-dev
     << : *csm-network
     volumes:
       - /tmp/csm-logs/:/mosquitto/log/
@@ -97,7 +97,7 @@ services:
     depends_on:
       csm-postgres-db-dev:
         condition: service_healthy
-      csm-mqtt-dev:
+      csm-mosquitto-dev:
         condition: service_healthy
       csm-redis-dev:
         condition: service_healthy
@@ -129,7 +129,7 @@ services:
       "--reload-include", "src/plugins/device_plugins/**/scheduling.py",
     ]
     depends_on:
-      csm-mqtt-dev:
+      csm-mosquitto-dev:
         condition: service_healthy
       csm-postgres-db-dev:
         condition: service_healthy
@@ -153,7 +153,7 @@ services:
       "--reload-dir", "src/plugins/virtual_clients/",
     ]
     depends_on:
-      csm-mqtt-dev:
+      csm-mosquitto-dev:
         condition: service_healthy
       csm-postgres-db-dev:
         condition: service_healthy

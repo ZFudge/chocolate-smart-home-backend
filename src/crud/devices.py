@@ -16,6 +16,7 @@ logger = logging.getLogger()
 
 
 def get_devices() -> tuple[MappingResult]:
+    """Returns device data, complete with data from related plugin tables"""
     models_exist_by_device_type = get_device_type_names_with_model_exists()
     PLUGIN_CASE_WHENS = ""
     PLUGIN_TABLE_LEFT_JOINS = ""
@@ -72,6 +73,71 @@ def get_devices() -> tuple[MappingResult]:
     logger.info(raw_sql)
     results = db_session.get().execute(text(raw_sql))
     return tuple(results.mappings().all())
+
+
+def get_device_with_plugin_data(mqtt_id) -> tuple[MappingResult]:
+    """The singular version of get_devices. Used by the frontend when falling back on API calls
+    due to failed websocket connection. I didn't really try hard to de-duplicate logic from
+    above, so can likely be improved upon.
+    """
+    models_exist_by_device_type = get_device_type_names_with_model_exists()
+    PLUGIN_CASE_WHENS = ""
+    PLUGIN_TABLE_LEFT_JOINS = ""
+    PLUGIN_GROUP_BYS = ""
+    for device_type_dict in models_exist_by_device_type:
+        plugin_name = device_type_dict["device_type_name"]
+        abbreviation = "".join([w[0] for w in plugin_name.split("_")])
+        if not device_type_dict["has_plugin_model"]:
+            continue
+        PLUGIN_CASE_WHENS += f"""
+                WHEN dt.name = '{plugin_name}' THEN row_to_json({abbreviation})"""
+        PLUGIN_TABLE_LEFT_JOINS += f"""
+        LEFT JOIN
+            {plugin_name} {abbreviation} ON d.mqtt_id = {abbreviation}.mqtt_id AND dt.name = '{plugin_name}'"""
+        PLUGIN_GROUP_BYS += f""",
+            {abbreviation}.*"""
+    PLUGIN_CASES = ""
+    if PLUGIN_CASE_WHENS:
+        PLUGIN_CASES = f""",
+            CASE{PLUGIN_CASE_WHENS}
+                ELSE null
+            END AS plugin"""
+    raw_sql = f"""
+        SELECT
+            d.mqtt_id,
+            d.name,
+            d.remote_name,
+            d.reboots,
+            d.last_seen,
+            d.last_update_sent,
+            dt.name AS device_type_name,
+            dtags.tag_ids{PLUGIN_CASES}
+        FROM
+            devices d
+        LEFT JOIN
+            device_types dt ON d.device_type_id = dt.id
+        LEFT JOIN
+            (
+                SELECT
+                    mqtt_id,
+                    JSON_AGG(tag_id)::TEXT AS tag_ids
+                FROM
+                    device_tags
+                GROUP BY
+                    mqtt_id
+            ) dtags ON d.mqtt_id = dtags.mqtt_id{PLUGIN_TABLE_LEFT_JOINS}
+        WHERE
+            d.mqtt_id = {mqtt_id}
+        GROUP BY
+            d.mqtt_id,
+            dt.name,
+            dtags.tag_ids{PLUGIN_GROUP_BYS}
+        ORDER BY
+            dt.name,
+            d.mqtt_id;"""
+    logger.info(raw_sql)
+    results = db_session.get().execute(text(raw_sql))
+    return results.mappings().all()
 
 
 def get_device_by_id(mqtt_id: int) -> models.Device | None:

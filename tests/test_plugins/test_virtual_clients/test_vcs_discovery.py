@@ -136,7 +136,7 @@ def test_register_virtual_clients_by_plugin(vcs_module, mqtt_client):
             "src.plugins.virtual_clients.VirtualClientsManager.subscribe"
         ) as subscribe,
     ):
-        handler = lambda _: None
+        handler = lambda _: None  # noqa E731
         get_data_received_handler.return_value = handler
         VirtualClientsManager().register_virtual_clients_by_plugin(
             vcs_module, "test_vcs_module"
