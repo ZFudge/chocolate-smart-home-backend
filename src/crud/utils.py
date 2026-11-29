@@ -24,7 +24,9 @@ def commit_db_object(device: type[Base]) -> type[Base]:
 
 
 def get_device_type_names_with_model_exists() -> list[dict]:
-    results = db_session.get().execute(text("""
+    results = db_session.get().execute(
+        text(
+            """
         SELECT
             name AS device_type_name,
             EXISTS (
@@ -34,7 +36,9 @@ def get_device_type_names_with_model_exists() -> list[dict]:
                 AND table_name = name
             ) AS has_plugin_model
         FROM
-            device_types;"""))
+            device_types;"""
+        )
+    )
     return results.mappings().all()
 
 

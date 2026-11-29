@@ -27,11 +27,11 @@ x-environment-variables: &environment-variables
 
 services:
   csm-mosquitto:
-    image: csm-mqtt:prod
-    container_name: csm-mqtt
+    image: csm-mosquitto:prod
+    container_name: csm-mosquitto
     build:
       context: .
-      target: csm-mqtt
+      target: csm-mosquitto
     << : *csm-network
     volumes:
       - /tmp/csm-logs/:/mosquitto/log/
