@@ -10,7 +10,7 @@ RUN for dir in src/plugins/device_plugins/*/; do \
   pip install -r "${dir}requirements.txt"; \
   fi; done
 
-FROM eclipse-mosquitto:2.0.20 AS csm-mqtt
+FROM eclipse-mosquitto:2.0.20 AS csm-mosquitto
 COPY mosquitto/mosquitto.conf /mosquitto/config/mosquitto.conf
 COPY mosquitto/conf.d/mosquitto.conf /mosquitto/config/conf.d/mosquitto.conf
 COPY scripts/mqtt_healthcheck.sh /usr/local/bin/healthcheck.sh
