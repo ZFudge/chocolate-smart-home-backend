@@ -1,4 +1,5 @@
 import logging
+import traceback
 
 from apscheduler.job import Job
 from fastapi import APIRouter, HTTPException
@@ -45,8 +46,8 @@ def create_job(new_job: schemas.JobToSchedule):
     try:
         job: model.ApschedulerJobsNonSerializable = crud.create_job(new_job)
         return crud.serialize_job(job)
-    except Exception as e:
-        logger.error(e)
+    except Exception:
+        logger.error(traceback.format_exc())
         raise HTTPException(
             status_code=500,
             detail="Error creating scheduled job with id",
