@@ -15,7 +15,18 @@ def sanitize_scheduler_kwargs(scheduler_kwargs: dict) -> dict:
         else:
             raise ValueError("run_date is required for date trigger")
     elif scheduler_kwargs["trigger"] == "interval":
-        sanitized_scheduler_kwargs["interval"] = scheduler_kwargs["interval"]
+        # scheduling at a specific time is achieved with a
+        # day-long interval, starting at a specific datetime
+        sanitized_scheduler_kwargs["days"] = 1
+        # set start date
+        now = dt.datetime.now()
+        year, month, day = now.year, now.month, now.day
+        time_str = scheduler_kwargs["interval"]
+        hour, minute = [int(t) for t in time_str.split(":")]
+        start_date = dt.datetime(year, month, day, hour, minute)
+        if start_date < now:
+            start_date += dt.timedelta(days=1)
+        sanitized_scheduler_kwargs["start_date"] = start_date
     return sanitized_scheduler_kwargs
 
 
