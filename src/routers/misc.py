@@ -1,5 +1,6 @@
 import datetime as dt
 import logging
+import traceback
 
 from fastapi import APIRouter, HTTPException
 
@@ -21,10 +22,11 @@ logger = logging.getLogger(__name__)
 async def broadcast_request_devices_state():
     try:
         request_all_devices_data()
-    except Exception as e:
-        logger.error(e)
+    except Exception:
+        logger.error("Error broadcasting request for all device data.")
+        logger.error(traceback.format_exc())
         raise HTTPException(
-            status_code=500, detail="Error broadcasting request for devices state."
+            status_code=500, detail="Error broadcasting request for all device data."
         )
 
 
@@ -37,10 +39,12 @@ async def request_all_device_data_last_sent():
         return (
             last_sent_dt.astimezone() if isinstance(last_sent_dt, dt.datetime) else None
         )
-    except Exception as e:
-        logger.error(e)
+    except Exception:
+        logger.error("Error getting last sent time for request all device data.")
+        logger.error(traceback.format_exc())
         raise HTTPException(
-            status_code=500, detail="Error broadcasting request for devices state."
+            status_code=500,
+            detail="Error getting last sent time for request all device data.",
         )
 
 

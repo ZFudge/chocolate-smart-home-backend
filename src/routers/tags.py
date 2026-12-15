@@ -1,4 +1,5 @@
 import logging
+import traceback
 
 from fastapi import APIRouter, HTTPException
 from sqlalchemy.exc import IntegrityError, NoResultFound
@@ -20,8 +21,9 @@ def get_tags():
                 if tag is not None
             ]
         )
-    except Exception as e:
-        logger.error("Error getting tags: %s", e)
+    except Exception:
+        logger.error("Error getting tags.")
+        logger.error(traceback.format_exc())
         raise HTTPException(status_code=500, detail="Failed to get tags.")
 
 
@@ -30,8 +32,9 @@ def get_tag_by_id(tag_id: int):
     try:
         tag = crud.get_tag_by_id(tag_id)
         return schemas.Tag(id=tag.id, name=tag.name) if tag else None
-    except Exception as e:
-        logger.error("Error getting tag by id %s: %s", tag_id, e)
+    except Exception:
+        logger.error("Error getting tag by id %s." % tag_id)
+        logger.error(traceback.format_exc())
         raise HTTPException(
             status_code=500, detail="Failed to get tag by id %s." % tag_id
         )
@@ -48,8 +51,9 @@ def create_tag(new_tag: schemas.TagBase):
         raise HTTPException(
             status_code=500, detail='Tag with name "%s" already exists.' % new_tag.name
         )
-    except Exception as e:
-        logger.error("Error creating tag %s: %s", new_tag.name, e)
+    except Exception:
+        logger.error("Error creating tag %s." % new_tag.name)
+        logger.error(traceback.format_exc())
         raise HTTPException(
             status_code=500,
             detail='Failed to create tag with name of "%s".' % new_tag.name,
@@ -63,8 +67,9 @@ def patch_tag(patch_tag: schemas.TagPatch):
         return schemas.Tag(id=updated_tag.id, name=updated_tag.name)
     except NoResultFound as e:
         raise HTTPException(status_code=500, detail=str(e.args[0]))
-    except Exception as e:
-        logger.error("Error patching tag %s: %s", patch_tag.id, e)
+    except Exception:
+        logger.error("Error patching tag %s." % patch_tag.id)
+        logger.error(traceback.format_exc())
         raise HTTPException(
             status_code=500, detail="Failed to patch tag of id %s." % patch_tag.id
         )
@@ -76,8 +81,9 @@ def delete_tag(tag_id: int):
         crud.delete_tag(tag_id)
     except NoResultFound as e:
         raise HTTPException(status_code=500, detail=str(e.args[0]))
-    except Exception as e:
-        logger.error("Error deleting tag %s: %s", tag_id, e)
+    except Exception:
+        logger.error("Error deleting tag %s." % tag_id)
+        logger.error(traceback.format_exc())
         raise HTTPException(
             status_code=500, detail="Failed to delete tag of id %s." % tag_id
         )

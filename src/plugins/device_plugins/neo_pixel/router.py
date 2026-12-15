@@ -1,4 +1,5 @@
 import logging
+import traceback
 
 from fastapi import APIRouter, HTTPException
 from sqlalchemy.orm import Session
@@ -19,6 +20,7 @@ def get_palettes():
         raise HTTPException(status_code=500, detail="Database not initialized.")
     try:
         return db_session.query(Palette).all()
-    except Exception as e:
-        logger.error(e)
+    except Exception:
+        logger.error("Error getting palettes.")
+        logger.error(traceback.format_exc())
         raise HTTPException(status_code=500, detail="Error getting palettes.")

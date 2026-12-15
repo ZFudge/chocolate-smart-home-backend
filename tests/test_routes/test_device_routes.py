@@ -123,7 +123,7 @@ def test_route_get_device_by_id_returns_500_when_raises_exception(
         }
 
 
-def test_route_get_device_by_id_returns_device(populated_test_db):
+def test_route_get_device_by_id_returns_device(populated_test_db, mocked_redis_session):
     resp = client.get("/devices/123")
     assert resp.status_code == 200
     assert resp.json() == {
@@ -136,7 +136,7 @@ def test_route_get_device_by_id_returns_device(populated_test_db):
         "last_seen": "2025-01-02 00:00:00",
         "last_update_sent": "2025-01-01 00:00:00",
         "plugin": None,
-        "online": False,
+        "online": True,
     }
 
 
@@ -183,11 +183,10 @@ def test_route_delete_device_returns_500_when_raises_exception(populated_test_db
         }
 
 
-def test_route_patch_device_updates_name(populated_test_db):
+def test_route_patch_device_updates_name(populated_test_db, mocked_redis_session):
     resp = client.patch(
-        "/devices",
+        "/devices/123",
         json={
-            "mqtt_id": 123,
             "name": "Updated Device Name",
         },
     )
@@ -202,16 +201,15 @@ def test_route_patch_device_updates_name(populated_test_db):
         "last_seen": "2025-01-02 00:00:00",
         "last_update_sent": "2025-01-01 00:00:00",
         "plugin": None,
-        "online": False,
+        "online": True,
     }
     assert resp.json() == client.get("/devices/123").json()
 
 
-def test_route_patch_device_updates_tags(populated_test_db):
+def test_route_patch_device_updates_tags(populated_test_db, mocked_redis_session):
     resp = client.patch(
-        "/devices",
+        "/devices/123",
         json={
-            "mqtt_id": 123,
             "tags": [3],
         },
     )
@@ -226,16 +224,17 @@ def test_route_patch_device_updates_tags(populated_test_db):
         "last_seen": "2025-01-02 00:00:00",
         "last_update_sent": "2025-01-01 00:00:00",
         "plugin": None,
-        "online": False,
+        "online": True,
     }
     assert resp.json() == client.get("/devices/123").json()
 
 
-def test_route_patch_device_updates_both_name_and_tags(populated_test_db):
+def test_route_patch_device_updates_both_name_and_tags(
+    populated_test_db, mocked_redis_session
+):
     resp = client.patch(
-        "/devices",
+        "/devices/123",
         json={
-            "mqtt_id": 123,
             "tags": [3],
             "name": "Updated Device Name",
         },
@@ -251,16 +250,15 @@ def test_route_patch_device_updates_both_name_and_tags(populated_test_db):
         "last_seen": "2025-01-02 00:00:00",
         "last_update_sent": "2025-01-01 00:00:00",
         "plugin": None,
-        "online": False,
+        "online": True,
     }
     assert resp.json() == client.get("/devices/123").json()
 
 
 def test_route_patch_device_returns_500_on_invalid_mqtt_id(populated_test_db):
     resp = client.patch(
-        "/devices",
+        "/devices/777",
         json={
-            "mqtt_id": 777,
             "tags": [3],
             "name": "Updated Device Name",
         },
@@ -278,9 +276,7 @@ def test_route_patch_device_returns_500_when_raises_exception(populated_test_db)
     with patch(
         "src.routers.devices.crud.patch_device", side_effect=Exception("Test exception")
     ):
-        resp = client.patch(
-            "/devices", json={"mqtt_id": 123, "name": "Updated Device Name"}
-        )
+        resp = client.patch("/devices/123", json={"name": "Updated Device Name"})
         assert resp.status_code == 500
         assert resp.json() == {
             "detail": "Failed to patch device with mqtt id 123.",
@@ -289,9 +285,7 @@ def test_route_patch_device_returns_500_when_raises_exception(populated_test_db)
 
 def test_route_patch_device_returns_500_when_none_returned(populated_test_db):
     with patch("src.routers.devices.crud.patch_device", return_value=None):
-        resp = client.patch(
-            "/devices", json={"mqtt_id": 123, "name": "Updated Device Name"}
-        )
+        resp = client.patch("/devices/123", json={"name": "Updated Device Name"})
         assert resp.status_code == 500
         assert resp.json() == {
             "detail": "Failed to patch device with mqtt id 123.",
