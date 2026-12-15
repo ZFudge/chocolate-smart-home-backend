@@ -187,12 +187,12 @@ def delete_device(mqtt_id: int) -> None:
         raise
 
 
-def patch_device(patch_device: schemas.DevicePatch) -> models.Device:
-    device = get_device_by_id(patch_device.mqtt_id)
+def patch_device(mqtt_id: int, patch_device: schemas.DevicePatch) -> models.Device:
+    device = get_device_by_id(mqtt_id)
     if device is None:
         msg = (
-            f"Failed to patch device with mqtt id {patch_device.mqtt_id}. "
-            f"No Device object with an mqtt id of {patch_device.mqtt_id} found."
+            f"Failed to patch device with mqtt id {mqtt_id}. "
+            f"No Device object with an mqtt id of {mqtt_id} found."
         )
         logger.error(msg)
         raise NoResultFound(msg)

@@ -31,7 +31,6 @@ class DeviceFrontend(DeviceId, DeviceBase):
 
 
 class DevicePatch(BaseModel):
-    mqtt_id: int
     tags: list[int] | None = None
     name: str | None = None
 

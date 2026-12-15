@@ -1,4 +1,5 @@
 import logging
+import traceback
 
 from fastapi import APIRouter, HTTPException
 from sqlalchemy.exc import NoResultFound
@@ -49,8 +50,9 @@ async def get_devices():
                 )
             )
         return tuple(devices_list)
-    except Exception as e:
-        logger.error("Error getting devices: %s", e)
+    except Exception:
+        logger.error("Failed to get devices.")
+        logger.error(traceback.format_exc())
         raise HTTPException(status_code=500, detail="Failed to get devices.")
 
 
@@ -94,8 +96,13 @@ async def get_device_with_plugin_data(mqtt_id: int):
                 )
             )
         return tuple(devices_list)
-    except Exception as e:
-        logger.error("Error getting device %s with plugin date: %s", (mqtt_id, e))
+    except Exception:
+        logger.error(
+            "Error getting device %s with plugin data: %s" % mqtt_id,
+        )
+        logger.error(
+            traceback.format_exc(),
+        )
         raise HTTPException(
             status_code=500,
             detail=f"Failed to get device of id {mqtt_id} with plugin data.",
@@ -103,14 +110,17 @@ async def get_device_with_plugin_data(mqtt_id: int):
 
 
 @device_router.get("/{mqtt_id}", response_model=schemas.DeviceFrontend | None)
-def get_device_by_id(mqtt_id: int):
+async def get_device_by_id(mqtt_id: int):
     try:
         device = crud.get_device_by_id(mqtt_id)
         if device is None:
             return None
-        return schemas.device_mod_obj_to_frontend_schema(device)
-    except Exception as e:
-        logger.error("Error getting device with mqtt id %s: %s", mqtt_id, e)
+        fe_schema = schemas.device_mod_obj_to_frontend_schema(device)
+        fe_schema.online = await is_online(device)
+        return fe_schema
+    except Exception:
+        logger.error("Failed to get device with mqtt id %s." % mqtt_id)
+        logger.error(traceback.format_exc())
         raise HTTPException(
             status_code=500, detail="Failed to get device with mqtt id %s." % mqtt_id
         )
@@ -122,29 +132,31 @@ async def delete_device(mqtt_id: int):
         crud.delete_device(mqtt_id)
     except NoResultFound as e:
         raise HTTPException(status_code=500, detail=str(e.args[0]))
-    except Exception as e:
-        logger.error("Error deleting device with mqtt id %s: %s", mqtt_id, e)
+    except Exception:
+        logger.error("Error deleting device with mqtt id %s" % mqtt_id)
+        logger.error(traceback.format_exc())
         raise HTTPException(
             status_code=500, detail="Failed to delete device with mqtt id %s." % mqtt_id
         )
 
 
-@device_router.patch("/", response_model=schemas.DeviceFrontend)
-async def patch_device(patch_device: schemas.DevicePatch):
+@device_router.patch("/{mqtt_id}", response_model=schemas.DeviceFrontend)
+async def patch_device(mqtt_id: int, patch_device: schemas.DevicePatch):
     try:
-        patched_device = crud.patch_device(patch_device)
+        patched_device = crud.patch_device(mqtt_id, patch_device)
         if patched_device is None:
             raise ValueError
-        return schemas.device_mod_obj_to_frontend_schema(patched_device)
+        fe_schema = schemas.device_mod_obj_to_frontend_schema(patched_device)
+        fe_schema.online = await is_online(patched_device)
+        return fe_schema
     except NoResultFound as e:
         raise HTTPException(status_code=500, detail=str(e.args[0]))
-    except Exception as e:
-        logger.error(
-            "Error patching device with mqtt id %s: %s", patch_device.mqtt_id, e
-        )
+    except Exception:
+        logger.error("Error patching device with mqtt id %s" % mqtt_id)
+        logger.error(traceback.format_exc())
         raise HTTPException(
             status_code=500,
-            detail="Failed to patch device with mqtt id %s." % patch_device.mqtt_id,
+            detail="Failed to patch device with mqtt id %s." % mqtt_id,
         )
 
 
@@ -168,12 +180,11 @@ async def post_device(post_device: schemas.WebsocketMessage):
             return device_schema
     except NoResultFound as e:
         raise HTTPException(status_code=500, detail=str(e.args[0]))
-    except Exception as e:
+    except Exception:
         logger.error(
-            "Error handling posted device update with mqtt id %s: %s",
-            post_device.mqtt_id,
-            e,
+            "Error handling posted device update with mqtt id %s" % post_device.mqtt_id
         )
+        logger.error(traceback.format_exc())
         raise HTTPException(
             status_code=500,
             detail="Failed to patch device with mqtt id %s." % post_device.mqtt_id,
