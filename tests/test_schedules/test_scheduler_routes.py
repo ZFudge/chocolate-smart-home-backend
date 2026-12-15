@@ -11,36 +11,51 @@ def test_route_get_jobs_returns_jobs(populated_test_db):
     assert resp.status_code == 200
     assert resp.json() == [
         {
-            "job_id": "test_job_id",
-            "name": "Test Job 1",
+            "job_id": "test_job_id_cron",
+            "name": "Test Job Cron",
             "device_type_id": 1,
             "mqtt_ids": [345],
             "message_kvp": {
                 "key": "test_key",
                 "value": True,
             },
-            "scheduler_kwargs": {
+            "trigger_kwargs": {
                 "minute": "*/3",
                 "trigger": "cron",
             },
             "active": True,
-        }
+        },
+        {
+            "job_id": "test_job_id_interval",
+            "name": "Test Job Interval",
+            "device_type_id": 1,
+            "mqtt_ids": [345],
+            "message_kvp": {
+                "key": "test_key",
+                "value": True,
+            },
+            "trigger_kwargs": {
+                "trigger": "interval",
+                "interval": "04:20",
+            },
+            "active": True,
+        },
     ]
 
 
 def test_route_get_job_returns_job(populated_test_db):
-    resp = sched_client.get("/scheduler/test_job_id")
+    resp = sched_client.get("/scheduler/test_job_id_cron")
     assert resp.status_code == 200
     assert resp.json() == {
-        "job_id": "test_job_id",
-        "name": "Test Job 1",
+        "job_id": "test_job_id_cron",
+        "name": "Test Job Cron",
         "device_type_id": 1,
         "mqtt_ids": [345],
         "message_kvp": {
             "key": "test_key",
             "value": True,
         },
-        "scheduler_kwargs": {
+        "trigger_kwargs": {
             "minute": "*/3",
             "trigger": "cron",
         },
@@ -63,7 +78,7 @@ def test_route_post_job_creates_cron_job(populated_test_db, job_loaded_scheduler
             "key": "test_key_2",
             "value": "test_value_2",
         },
-        "scheduler_kwargs": {
+        "trigger_kwargs": {
             "minute": "*/3",
             "trigger": "cron",
         },
@@ -79,7 +94,7 @@ def test_route_post_job_creates_cron_job(populated_test_db, job_loaded_scheduler
         "key": "test_key_2",
         "value": "test_value_2",
     }
-    assert resp_data["scheduler_kwargs"] == {
+    assert resp_data["trigger_kwargs"] == {
         "minute": "*/3",
         "trigger": "cron",
     }
@@ -95,7 +110,7 @@ def test_route_post_job_creates_date_job(populated_test_db, job_loaded_scheduler
             "key": "test_key_2",
             "value": "test_value_2",
         },
-        "scheduler_kwargs": {
+        "trigger_kwargs": {
             "run_date": "2027-01-01 00:00:00",
             "trigger": "date",
         },
@@ -111,7 +126,7 @@ def test_route_post_job_creates_date_job(populated_test_db, job_loaded_scheduler
         "key": "test_key_2",
         "value": "test_value_2",
     }
-    assert resp_data["scheduler_kwargs"] == {
+    assert resp_data["trigger_kwargs"] == {
         "run_date": "2027-01-01 00:00:00",
         "trigger": "date",
     }
@@ -119,15 +134,15 @@ def test_route_post_job_creates_date_job(populated_test_db, job_loaded_scheduler
 
 
 def test_route_delete_job_deletes_job(populated_test_db, job_loaded_scheduler):
-    resp = sched_client.delete("/scheduler/test_job_id")
+    resp = sched_client.delete("/scheduler/test_job_id_cron")
     assert resp.status_code == 204
-    assert crud.get_job_by_id("test_job_id") is None
-    assert len(crud.get_jobs()) == 0
+    assert crud.get_job_by_id("test_job_id_cron") is None
+    assert len(crud.get_jobs()) == 1
 
 
-def test_route_put_job_modifies_job(populated_test_db, job_loaded_scheduler):
+def test_route_put_job_modifies_cron_job(populated_test_db, job_loaded_scheduler):
     put_data = {
-        "job_id": "test_job_id",
+        "job_id": "test_job_id_cron",
         "name": "New Test Job Name",
         "device_type_name": "TEST_DEVICE_TYPE_NAME_2",
         "mqtt_ids": [234, 345],
@@ -135,7 +150,7 @@ def test_route_put_job_modifies_job(populated_test_db, job_loaded_scheduler):
             "key": "test_key_2",
             "value": "test_value_2",
         },
-        "scheduler_kwargs": {
+        "trigger_kwargs": {
             "minute": "*",
             "trigger": "cron",
         },
@@ -144,7 +159,7 @@ def test_route_put_job_modifies_job(populated_test_db, job_loaded_scheduler):
     resp = sched_client.put("/scheduler/", json=put_data)
     assert resp.status_code == 200
     assert resp.json() == {
-        "job_id": "test_job_id",
+        "job_id": "test_job_id_cron",
         "name": "New Test Job Name",
         "device_type_id": 1,
         "mqtt_ids": [345, 234],
@@ -152,11 +167,46 @@ def test_route_put_job_modifies_job(populated_test_db, job_loaded_scheduler):
             "key": "test_key_2",
             "value": "test_value_2",
         },
-        "scheduler_kwargs": {
+        "trigger_kwargs": {
             "minute": "*",
             "trigger": "cron",
         },
         "active": False,
+    }
+
+
+def test_route_put_job_modifies_interval(populated_test_db, job_loaded_scheduler):
+    put_data = {
+        "job_id": "test_job_id_interval",
+        "name": "Test Job Interval",
+        "device_type_id": 1,
+        "mqtt_ids": [345],
+        "message_kvp": {
+            "key": "test_key",
+            "value": True,
+        },
+        "trigger_kwargs": {
+            "trigger": "interval",
+            "interval": "16:20",
+        },
+        "active": True,
+    }
+    resp = sched_client.put("/scheduler/", json=put_data)
+    assert resp.status_code == 200
+    assert resp.json() == {
+        "job_id": "test_job_id_interval",
+        "name": "Test Job Interval",
+        "device_type_id": 1,
+        "mqtt_ids": [345],
+        "message_kvp": {
+            "key": "test_key",
+            "value": True,
+        },
+        "trigger_kwargs": {
+            "trigger": "interval",
+            "interval": "16:20",
+        },
+        "active": True,
     }
 
 
@@ -172,7 +222,7 @@ def test_route_put_job_fails_with_nonexistent_job_id(
             "key": "test_key_2",
             "value": "test_value_2",
         },
-        "scheduler_kwargs": {
+        "trigger_kwargs": {
             "minute": "*/3",
             "trigger": "cron",
         },

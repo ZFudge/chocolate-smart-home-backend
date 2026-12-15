@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import traceback
 
 from src import dependencies
 
@@ -23,12 +24,16 @@ def _get_handle_reads():
             logger.info(f"Received messages: {messages}")
             for stream_name, message_list in messages:
                 logger.info(f"Stream name: {stream_name}")
-                for message_id, message_data in message_list:
-                    logger.info(
-                        f"Received message ID: {message_id}, Data: {message_data}"
-                    )
-                    last_id = message_id  # Update the last received ID
-                    await device_update_handler(message_data)
+                try:
+                    for message_id, message_data in message_list:
+                        logger.info(
+                            f"Received message ID: {message_id}, Data: {message_data}"
+                        )
+                        last_id = message_id  # Update the last received ID
+                        await device_update_handler(message_data)
+                except Exception:
+                    logger.error("Error handling messages: %s" % traceback.format_exc())
+                    await asyncio.sleep(1)
 
     return _handle_reads
 
@@ -40,6 +45,3 @@ async def handle_reads():  # pragma: no cover
             await _handle_reads()
         except KeyboardInterrupt:
             break
-        except Exception as e:
-            logger.error("Error handling messages: %s" % e)
-            await asyncio.sleep(1)

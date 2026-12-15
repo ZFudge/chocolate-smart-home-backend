@@ -160,22 +160,39 @@ def populated_test_db(empty_test_db):
     test_db.refresh(type_1)
     test_db.refresh(device_3)
 
-    job_1 = scheduler_model.ApschedulerJobsNonSerializable(
-        job_id="test_job_id",
-        name="Test Job 1",
+    job_cron = scheduler_model.ApschedulerJobsNonSerializable(
+        job_id="test_job_id_cron",
+        name="Test Job Cron",
         device_type_id=type_1.id,
         devices=[device_3],
         message_kvp={
             "key": "test_key",
             "value": True,
         },
-        scheduler_kwargs={
+        trigger_kwargs={
             "trigger": "cron",
             "minute": "*/3",
         },
         active=True,
     )
-    test_db.add(job_1)
+    job_interval = scheduler_model.ApschedulerJobsNonSerializable(
+        job_id="test_job_id_interval",
+        name="Test Job Interval",
+        device_type_id=type_1.id,
+        devices=[device_3],
+        message_kvp={
+            "key": "test_key",
+            "value": True,
+        },
+        trigger_kwargs={
+            "trigger": "interval",
+            "days": 1,
+            "start_date": "2026-01-01 04:20:00",
+        },
+        active=True,
+    )
+    test_db.add(job_cron)
+    test_db.add(job_interval)
 
     test_db.commit()
 

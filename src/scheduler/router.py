@@ -1,4 +1,5 @@
 import logging
+import traceback
 
 from apscheduler.job import Job
 from fastapi import APIRouter, HTTPException
@@ -15,11 +16,9 @@ def get_jobs():
     try:
         jobs: list[model.ApschedulerJobsNonSerializable | Job] = crud.get_jobs()
         return tuple(map(crud.serialize_job, jobs))
-    except Exception as e:
-        logger.error(e)
-        raise HTTPException(
-            status_code=500, detail="Error broadcasting request for devices state."
-        )
+    except Exception:
+        logger.error("Failed to get jobs.", traceback.format_exc())
+        raise HTTPException(status_code=500, detail="Failed to get jobs.")
 
 
 @scheduler_router.get("/{job_id}")
@@ -28,8 +27,9 @@ def get_job(job_id: str):
         job: model.ApschedulerJobsNonSerializable | Job | None = crud.get_job_by_id(
             job_id
         )
-    except Exception as e:
-        logger.error(e)
+    except Exception:
+        logger.error("Error getting scheduled job with id %s." % job_id)
+        logger.error(traceback.format_exc())
         raise HTTPException(
             status_code=500, detail="Error getting scheduled job with id %s." % job_id
         )
@@ -45,11 +45,12 @@ def create_job(new_job: schemas.JobToSchedule):
     try:
         job: model.ApschedulerJobsNonSerializable = crud.create_job(new_job)
         return crud.serialize_job(job)
-    except Exception as e:
-        logger.error(e)
+    except Exception:
+        logger.error("Error creating scheduled job %s." % new_job)
+        logger.error(traceback.format_exc())
         raise HTTPException(
             status_code=500,
-            detail="Error creating scheduled job with id",
+            detail="Error creating scheduled job %s." % new_job,
         )
 
 
@@ -57,8 +58,9 @@ def create_job(new_job: schemas.JobToSchedule):
 def delete_job(job_id: str):
     try:
         crud.delete_job_by_id(job_id)
-    except Exception as e:
-        logger.error(e)
+    except Exception:
+        logger.error("Error deleting scheduled job with id %s." % job_id)
+        logger.error(traceback.format_exc())
         raise HTTPException(
             status_code=500, detail="Error deleting scheduled job with id %s." % job_id
         )
@@ -70,8 +72,9 @@ def update_job(updated_job: schemas.UpdateJob):
         job: model.ApschedulerJobsNonSerializable | None = crud.update_job_by_id(
             updated_job.job_id, updated_job
         )
-    except Exception as e:
-        logger.error(e)
+    except Exception:
+        logger.error("Error modifying scheduled job with id %s." % updated_job.job_id)
+        logger.error(traceback.format_exc())
         raise HTTPException(
             status_code=500,
             detail="Error modifying scheduled job with id %s." % updated_job.job_id,

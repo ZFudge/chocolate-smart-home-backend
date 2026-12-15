@@ -1,5 +1,6 @@
 import json
 import logging
+import traceback
 
 from pydantic import ValidationError
 
@@ -78,12 +79,16 @@ async def device_update_handler(message_data: dict, is_http_request=False):
                 publish(topic=topic, message=outgoing_controller_msg)
                 try:
                     crud.set_last_update_sent_to_current_time(mqtt_id)
-                except ValueError as e:
-                    logger.warning("Could not set last_update_sent - %s" % e)
+                except Exception:
+                    logger.warning(
+                        "Could not set last_update_sent - %s" % traceback.format_exc()
+                    )
         else:
             topic = format_topic_by_mqtt_id(incoming_ws_msg.mqtt_id)
             publish(topic=topic, message=outgoing_controller_msg)
             try:
                 crud.set_last_update_sent_to_current_time(incoming_ws_msg.mqtt_id)
-            except ValueError as e:
-                logger.warning("Could not set last_update_sent - %s" % e)
+            except Exception:
+                logger.warning(
+                    "Could not set last_update_sent - %s" % traceback.format_exc()
+                )

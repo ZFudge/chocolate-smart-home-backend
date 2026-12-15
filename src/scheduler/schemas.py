@@ -25,7 +25,7 @@ class MessageKVP(BaseModel):
 
 
 class SchedulerKwargs(BaseModel):
-    scheduler_kwargs: dict[str, Any]
+    trigger_kwargs: dict[str, Any]
 
 
 class JobToSchedule(MQTTIds, MessageKVP, SchedulerKwargs):
@@ -44,5 +44,5 @@ class UpdateJob(JobId, BaseModel):
     name: str
     mqtt_ids: list[int] = None
     message_kvp: KVP
-    scheduler_kwargs: dict[str, Any]
+    trigger_kwargs: dict[str, Any]
     active: bool

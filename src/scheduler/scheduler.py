@@ -1,19 +1,20 @@
 import logging
+import os
 
 from apscheduler.executors.pool import ProcessPoolExecutor, ThreadPoolExecutor
 from apscheduler.job import Job
 from apscheduler.jobstores.memory import MemoryJobStore
 from apscheduler.jobstores.sqlalchemy import SQLAlchemyJobStore
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
-from pytz import utc
 
+from pytz import utc
 from src import database
 
 logger = logging.getLogger("scheduler")
 
+TZ = os.getenv("TZ")
 
 scheduler = AsyncIOScheduler()
-
 scheduler.configure(
     jobstores={
         "default": MemoryJobStore(),
@@ -24,7 +25,7 @@ scheduler.configure(
         "processpool": ProcessPoolExecutor(5),
     },
     job_defaults={"coalesce": False, "max_instances": 3},
-    timezone=utc,
+    timezone=TZ or utc,
 )
 
 
