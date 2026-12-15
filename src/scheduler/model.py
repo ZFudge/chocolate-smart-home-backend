@@ -35,5 +35,5 @@ class ApschedulerJobsNonSerializable(Base):
     devices: Mapped[list[Device]] = relationship(secondary=job_devices)  # noqa: F821
     # schedulable message data
     message_kvp = Column(JSON)
-    scheduler_kwargs = Column(JSON)
+    trigger_kwargs = Column(JSON)
     active = Column(Boolean, default=True)
